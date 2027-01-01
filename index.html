@@ -405,11 +405,12 @@ $('inboxForm').addEventListener('submit',e=>{e.preventDefault();if(addTasks($('i
 $('fearForm').addEventListener('submit',e=>{e.preventDefault();const t=$('fearIn').value.trim();if(!t)return;quarter(qInfo().k).fears.push({id:uid(),t,type:$('fearType').value,plan:''});$('fearIn').value='';save();render()});
 $('msForm').addEventListener('submit',e=>{e.preventDefault();const t=$('msIn').value.trim(),d=$('msDate').value;if(!t||!d){toast('Add text and a date');return}quarter(qInfo().k).ms.push({id:uid(),d,t,done:false});$('msIn').value='';$('msDate').value='';save();render()});
 
-function importPlan(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=norm(JSON.parse(r.result));const byId=(a,b)=>{const m=new Map((a||[]).map(x=>[x.id,x]));(b||[]).forEach(x=>m.set(x.id,x));return[...m.values()]};
+function importPlan(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const raw=JSON.parse(r.result),d=norm(raw),rm=new Set(raw.remove||[]);const byId=(a,b)=>{const m=new Map((a||[]).map(x=>[x.id,x]));(b||[]).forEach(x=>m.set(x.id,x));return[...m.values()]};
 S.tasks=byId(S.tasks,d.tasks);S.goals=byId(S.goals,d.goals);
 for(const k in d.quarters){const q=quarter(k),n=d.quarters[k];S.quarters[k]={focus:n.focus||q.focus,pre:q.pre||n.pre||'',fears:byId(q.fears,n.fears),ms:byId(q.ms,n.ms)}}
 for(const k in d.months){const o=S.months[k]||{};S.months[k]={habit:o.habit||d.months[k].habit||'',mini:o.mini||d.months[k].mini||''}}
 for(const k in d.meta)if(!S.meta[k])S.meta[k]=d.meta[k];
+if(rm.size){S.tasks=S.tasks.filter(x=>!rm.has(x.id));S.goals=S.goals.filter(x=>!rm.has(x.id));for(const q of Object.values(S.quarters)){q.ms=(q.ms||[]).filter(x=>!rm.has(x.id));q.fears=(q.fears||[]).filter(x=>!rm.has(x.id))}}
 save();render();toast('Plan imported. Your daily entries are kept')}catch(e){toast('This file is not a Compass plan')}$('planFile').value=''};r.readAsText(f)}
 function download(){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='compass-backup-'+iso(today())+'.json';document.body.append(a);a.click();a.remove();toast('Backup downloaded')}
 function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||typeof d!=='object')throw 0;S=norm(d);save();render();toast('Backup restored')}catch(e){toast('This file is not a Compass backup')}$('file').value=''};r.readAsText(f)}
