@@ -220,6 +220,8 @@ footer{max-width:1240px;margin:auto;padding:16px;border-top:1px solid var(--rule
   <span class="muted small" id="saved">Saved on this device</span>
   <button class="btn sm" data-act="download">Download backup</button>
   <button class="btn sm" data-act="restore">Restore from backup</button>
+  <button class="btn sm" data-act="import">Import plan</button>
+  <input type="file" id="planFile" accept=".json,application/json" hidden>
   <input type="file" id="file" accept=".json,application/json" hidden>
 </footer>
 
@@ -378,6 +380,7 @@ document.addEventListener('click',e=>{
   else if(a==='claude')copyClaude();
   else if(a==='download')download();
   else if(a==='restore')$('file').click();
+  else if(a==='import')$('planFile').click();
 });
 document.addEventListener('change',e=>{
   const el=e.target,a=el.dataset.act,li=el.closest('[data-id]'),id=li&&li.dataset.id,k=iso(today());
@@ -391,6 +394,7 @@ document.addEventListener('change',e=>{
   else if(el.id==='rough')setDay(k,d=>{d.rough=el.checked});
   else if(el.id==='showDone')render();
   else if(el.id==='file')restore(el.files[0]);
+  else if(el.id==='planFile')importPlan(el.files[0]);
 });
 let tk;document.addEventListener('input',e=>{const el=e.target;if(el.dataset.k){clearTimeout(tk);const k=el.dataset.k,v=el.value;tk=setTimeout(()=>setK(k,v),400)}});
 document.addEventListener('focusout',e=>{const el=e.target;if(el.dataset&&el.dataset.k){clearTimeout(tk);setK(el.dataset.k,el.value)}});
@@ -401,6 +405,12 @@ $('inboxForm').addEventListener('submit',e=>{e.preventDefault();if(addTasks($('i
 $('fearForm').addEventListener('submit',e=>{e.preventDefault();const t=$('fearIn').value.trim();if(!t)return;quarter(qInfo().k).fears.push({id:uid(),t,type:$('fearType').value,plan:''});$('fearIn').value='';save();render()});
 $('msForm').addEventListener('submit',e=>{e.preventDefault();const t=$('msIn').value.trim(),d=$('msDate').value;if(!t||!d){toast('Add text and a date');return}quarter(qInfo().k).ms.push({id:uid(),d,t,done:false});$('msIn').value='';$('msDate').value='';save();render()});
 
+function importPlan(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=norm(JSON.parse(r.result));const byId=(a,b)=>{const m=new Map((a||[]).map(x=>[x.id,x]));(b||[]).forEach(x=>m.set(x.id,x));return[...m.values()]};
+S.tasks=byId(S.tasks,d.tasks);S.goals=byId(S.goals,d.goals);
+for(const k in d.quarters){const q=quarter(k),n=d.quarters[k];S.quarters[k]={focus:n.focus||q.focus,pre:q.pre||n.pre||'',fears:byId(q.fears,n.fears),ms:byId(q.ms,n.ms)}}
+for(const k in d.months){const o=S.months[k]||{};S.months[k]={habit:o.habit||d.months[k].habit||'',mini:o.mini||d.months[k].mini||''}}
+for(const k in d.meta)if(!S.meta[k])S.meta[k]=d.meta[k];
+save();render();toast('Plan imported. Your daily entries are kept')}catch(e){toast('This file is not a Compass plan')}$('planFile').value=''};r.readAsText(f)}
 function download(){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='compass-backup-'+iso(today())+'.json';document.body.append(a);a.click();a.remove();toast('Backup downloaded')}
 function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||typeof d!=='object')throw 0;S=norm(d);save();render();toast('Backup restored')}catch(e){toast('This file is not a Compass backup')}$('file').value=''};r.readAsText(f)}
 function copyClaude(){
